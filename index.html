@@ -321,6 +321,14 @@ footer{background:#fff;border-top:1px solid var(--line);padding:24px 0;color:var
       <p class="sub" style="margin-bottom:14px">Rentang skor di bawah ini diambil dari hasil perhitungan 15 bidang aset.</p>
       <div class="tablewrap"><table class="data" id="classTable"></table></div>
 
+      <h3 style="margin:36px 0 8px;font-size:20px">Median NJOP 15 bidang aset</h3>
+      <p class="sub" style="margin-bottom:14px">Median NJOP bumi per m² dari seluruh baris blok–kelas di kelurahan tempat bidang berada, lalu diberi skor 1 sampai 5 menurut Tabel 2.2.</p>
+      <div class="card" id="njopSummary" style="margin-bottom:14px"></div>
+      <div class="tablewrap"><table class="data" id="njopTable"></table></div>
+      <h4 style="margin:22px 0 8px;font-size:16px">Klasifikasi skor NJOP (Tabel 2.2)</h4>
+      <div class="tablewrap" style="max-width:520px"><table class="data" id="njopClassTable"></table></div>
+      <p style="font-size:13px;color:#4A5E73;margin:10px 0 0" id="njopSrc"></p>
+      <p style="margin-top:14px"><a class="btn btn-primary" href="data/Median_NJOP_15_Bidang.xlsx" download>Unduh median NJOP (Excel)</a></p>
       <h3 style="margin:36px 0 12px;font-size:20px">Catatan data</h3>
       <div class="note" id="dataNotes"></div>
     </div>
@@ -371,6 +379,10 @@ const CRITERIA = [
 ];
 
 /* ---------- util ---------- */
+/* ---------- data median NJOP (dari Median_NJOP_15_Bidang.xlsx) ---------- */
+const NJOP_XLSX = {"rows":[{"id":1,"kel":"Kebraon","kec":"Karang Pilang","n":57,"med":2013000,"skor":2,"rentang":"Rp1–3 juta/m²"},{"id":2,"kel":"Dukuh Pakis","kec":"Dukuh Pakis","n":54,"med":6195000,"skor":3,"rentang":"Rp3–7 juta/m²"},{"id":3,"kel":"Siwalan Kerto","kec":"Wonocolo","n":45,"med":3375000,"skor":3,"rentang":"Rp3–7 juta/m²"},{"id":4,"kel":"Bangkingan","kec":"Lakarsantri","n":21,"med":1147000,"skor":2,"rentang":"Rp1–3 juta/m²"},{"id":5,"kel":"Jambangan","kec":"Jambangan","n":31,"med":2352000,"skor":2,"rentang":"Rp1–3 juta/m²"},{"id":6,"kel":"Jambangan","kec":"Jambangan","n":31,"med":2352000,"skor":2,"rentang":"Rp1–3 juta/m²"},{"id":7,"kel":"Gunung Anyar","kec":"Gunung Anyar","n":54,"med":2352000,"skor":2,"rentang":"Rp1–3 juta/m²"},{"id":8,"kel":"Tandes","kec":"Tandes","n":42,"med":3375000,"skor":3,"rentang":"Rp3–7 juta/m²"},{"id":9,"kel":"Kebraon","kec":"Karang Pilang","n":57,"med":2013000,"skor":2,"rentang":"Rp1–3 juta/m²"},{"id":10,"kel":"Waru Gunung","kec":"Karang Pilang","n":27,"med":1147000,"skor":2,"rentang":"Rp1–3 juta/m²"},{"id":11,"kel":"Banjar Sugihan","kec":"Tandes","n":38,"med":1498000,"skor":2,"rentang":"Rp1–3 juta/m²"},{"id":12,"kel":"Balong Sari","kec":"Tandes","n":24,"med":1862000,"skor":2,"rentang":"Rp1–3 juta/m²"},{"id":13,"kel":"Putat Jaya","kec":"Sawahan","n":76,"med":1416000,"skor":2,"rentang":"Rp1–3 juta/m²"},{"id":14,"kel":"Jambangan","kec":"Jambangan","n":31,"med":2352000,"skor":2,"rentang":"Rp1–3 juta/m²"},{"id":15,"kel":"Bulak Banteng","kec":"Kenjeran","n":13,"med":1147000,"skor":2,"rentang":"Rp1–3 juta/m²"}],"kelas":[{"skor":1,"batas":0,"rentang":"< Rp1 juta/m²"},{"skor":2,"batas":1000000,"rentang":"Rp1–3 juta/m²"},{"skor":3,"batas":3000001,"rentang":"Rp3–7 juta/m²"},{"skor":4,"batas":7000001,"rentang":"Rp7–15 juta/m²"},{"skor":5,"batas":15000001,"rentang":"> Rp15 juta/m²"}],"min":1147000,"max":6195000,"sumber":"Lampiran I Peraturan Wali Kota Surabaya Nomor 1 Tahun 2024, diolah (2026)"};
+const NJOP_BY_ID = Object.fromEntries(NJOP_XLSX.rows.map(r=>[r.id,r]));
+DATA.features.forEach(f=>{ const x=NJOP_BY_ID[f.properties.ID]; if(x){ f.properties.NJOP_MED=x.med; f.properties.NJOP_N=x.n; f.properties.NJOP_SKOR=x.skor; } });
 const feats = DATA.features.slice().sort((a,b)=>a.properties.RANGKING-b.properties.RANGKING);
 const P = f => f.properties;
 const fmt = (n,d=0) => Number(n).toLocaleString("id-ID",{minimumFractionDigits:d,maximumFractionDigits:d});
@@ -386,7 +398,7 @@ function skorOf(p,c){ return c==="V4" ? p.V4_SKOR5 : p[c+"_SKOR"]; }
 function detailOf(p,c){
   switch(c){
     case "V1": return p.V1_KET;
-    case "V2": return `${p.V2_KET}. Median ${rupiah(p.V2_NJOPMED)}/m²`;
+    case "V2": return `${p.V2_KET}. Median ${rupiah(p.NJOP_MED??p.V2_NJOPMED)}/m²`+(p.NJOP_N?` (dari ${p.NJOP_N} baris blok–kelas)`:"");
     case "V3": return `${fmt(p.V3_JARAK,1)} m dari jalan arteri`;
     case "V4": return `${titleCase(p.V4_ZONA).replace(/ Dan /g," dan ")}. ${p.V4_KET}`;
     case "V5": return p.V5_SKOR==null ? p.V5_KET : `${p.V5_GUNA}. ${p.V5_KET}`;
@@ -580,7 +592,7 @@ function initMap(){
 const EXT_LAYERS=[
  {id:"akses",nama:"Peta aksesibilitas (jarak jalan arteri)",file:"data/Aksesibilitas.geojson",field:"Skor",opacity:.65,
   classes:[{v:5,c:"#1a9850",l:"Skor 5: < 200 m"},{v:4,c:"#91cf60",l:"Skor 4: 200–499 m"},{v:3,c:"#ffffbf",l:"Skor 3: 500–799 m"},{v:2,c:"#fc8d59",l:"Skor 2: 800–1.000 m"},{v:1,c:"#d73027",l:"Skor 1: > 1.000 m"}]},
- {id:"njop",nama:"Peta NJOP (skor per bidang aset)",file:"data/NJOP.geojson",field:"skor_njop",opacity:.85,
+ {id:"njop",nama:"Peta NJOP (skor per bidang aset)",file:"data/NJOP.geojson",field:"skor_njop",opacity:.85,enrich:p=>{const f=DATA.features.find(x=>x.properties.LUAS_M2===p.luas_m2);if(f){p.ID_bidang=f.properties.ID;p.jumlah_baris_blok_kelas=f.properties.NJOP_N;}},
   classes:[{v:5,c:"#08306b",l:"Skor 5: > Rp15 jt/m²"},{v:4,c:"#2171b5",l:"Skor 4: Rp7–15 jt"},{v:3,c:"#6baed6",l:"Skor 3: Rp3–7 jt"},{v:2,c:"#c6dbef",l:"Skor 2: Rp1–3 jt"},{v:1,c:"#f7fbff",l:"Skor 1: < Rp1 jt"}]},
  {id:"rdtr",nama:"Peta RDTR (pola ruang)",file:"data/PETA RDTR.geojson",field:"KELAS",colorField:"WARNA",opacity:.6},
  {id:"guna",nama:"Peta penggunaan lahan",file:"data/PL.geojson",field:"Jenis",opacity:.7,
@@ -598,6 +610,41 @@ function utmInv(x,y){const a=6378137,e2=0.00669437999014,ep=e2/(1-e2),k=0.9996;x
  const lon=(D-(1+2*T+C)*D**3/6+(5-2*C+28*T-3*C*C+8*ep+24*T*T)*D**5/120)/c;
  return [lon*180/Math.PI+111,lat*180/Math.PI];}
 function toWGS(c){return typeof c[0]==="number"?(Math.abs(c[0])>360?utmInv(c[0],c[1]):c):c.map(toWGS)}
+/* ---------- layer NJOP: popup rinci + label harga per kelurahan ---------- */
+function njopInfo(p){
+  const f=DATA.features.find(x=>x.properties.LUAS_M2===p.luas_m2)||null, id=f?f.properties.ID:null, x=id?NJOP_BY_ID[id]:null;
+  return {id,x,f};
+}
+function njopPopup(p){
+  const {id,x,f}=njopInfo(p), jt=n=>fmt(n/1e6,2)+" jt";
+  const kel=titleCase(p.kelurahan), kec=titleCase(p.kecamatan);
+  const row=(a,b)=>`<tr><td>${a}</td><td>${b}</td></tr>`;
+  return `<div class="pop"><span class="pill" style="background:#2171b5;color:#fff">Skor NJOP ${p.skor_njop}</span>
+    ${id?` <span style="font-size:13px;color:#4A5E73"><b>ID bidang ${id}</b></span>`:""}
+    <h3>Kelurahan ${esc(kel)}</h3>
+    <div class="loc">Kecamatan ${esc(kec)}${f?` · ${esc(f.properties.JENIS)}`:""} · ${fmt(p.luas_m2,1)} m²</div>
+    <div class="score"><b>${rupiah(p.njop_med)}</b><span style="font-size:13px;color:#4A5E73">median NJOP per m²</span></div>
+    <table>
+      ${row("Median NJOP (harga aset ini)",rupiah(p.njop_med)+"/m²")}
+      ${row("NJOP terendah di kelurahan",rupiah(p.njop_min)+"/m²")}
+      ${row("NJOP tertinggi di kelurahan",rupiah(p.njop_max)+"/m²")}
+      ${x?row("Jumlah baris blok–kelas",x.n):""}
+      ${x?row("Rentang skor",esc(x.rentang)):""}
+      ${row("Perkiraan NJOP bumi bidang (median × luas)","Rp"+fmt(p.njop_med*p.luas_m2/1e9,2)+" miliar")}
+    </table>
+    <div class="rec"><b>Cara membaca</b>Harga median dihitung dari seluruh baris blok–kelas di Kelurahan ${esc(kel)}, lalu diberi skor ${p.skor_njop} (${x?esc(x.rentang):""}).</div></div>`;
+}
+function njopTags(d){
+  const g=L.layerGroup();
+  d.features.forEach(f=>{
+    const p=f.properties, b=L.geoJSON(f).getBounds(), c=b.getCenter();
+    const html=`<div class="njop-tag"><b>${esc(titleCase(p.kelurahan))}</b><span>Rp${fmt(p.njop_med)}/m²</span></div>`;
+    const m=L.marker(c,{icon:L.divIcon({className:"njop-tag-wrap",html,iconSize:null,iconAnchor:[0,34]}),keyboard:false,zIndexOffset:500});
+    m.on("click",()=>L.popup({maxWidth:320,offset:[0,-30]}).setLatLng(c).setContent(njopPopup(p)).openOn(map));
+    g.addLayer(m);
+  });
+  return g;
+}
 async function loadExt(cfg){
  if(extState[cfg.id]) return extState[cfg.id];
  let d=cfg.data; if(!d){const r=await fetch(cfg.file); if(!r.ok) throw new Error(r.status); d=await r.json();}
@@ -605,12 +652,15 @@ async function loadExt(cfg){
  let cls=cfg.classes;
  if(!cls&&cfg.field){const u=[...new Set(d.features.map(f=>f.properties[cfg.field]))].filter(v=>v!=null).sort();cls=u.map((v,i)=>({v,c:EXT_PAL[i%EXT_PAL.length],l:String(v)}));}
  if(!cls&&cfg.colorField){const m=new Map();d.features.forEach(f=>m.set(f.properties[cfg.field],f.properties[cfg.colorField]));cls=[...m].sort((a,b)=>String(a[0]).localeCompare(String(b[0]))).map(([v,c])=>({v,c,l:String(v)}));}
+ if(cfg.enrich) d.features.forEach(f=>cfg.enrich(f.properties));
  cls=cls||[];
  const col=p=>{const k=cls.find(x=>x.v==p[cfg.field]);return k?k.c:"#9aa5b1"};
  const lyr=L.geoJSON(d,{pane:"ext",renderer:extRend,style:f=>({color:"#444",weight:.5,fillColor:col(f.properties),fillOpacity:cfg.opacity??.6}),
-  onEachFeature:(f,l)=>l.on("click",ev=>{const hide=["WARNA","KODE"];
+  onEachFeature:(f,l)=>cfg.id==="njop"?l.on("click",ev=>L.popup({maxWidth:320}).setLatLng(ev.latlng).setContent(njopPopup(f.properties)).openOn(map)):l.on("click",ev=>{const hide=["WARNA","KODE"];
    L.popup({maxWidth:300}).setLatLng(ev.latlng).setContent("<b>"+esc(cfg.nama)+"</b><br>"+Object.entries(f.properties).filter(([k,v])=>v!=null&&v!==""&&!hide.includes(k)).slice(0,12).map(([k,v])=>esc(k)+": "+esc(String(v))).join("<br>")).openOn(map)})});
- return extState[cfg.id]={lyr,cls};
+ let out=lyr;
+ if(cfg.id==="njop"){ out=L.featureGroup([lyr,njopTags(d)]); out.setStyle=o=>lyr.setStyle(o); }
+ return extState[cfg.id]={lyr:out,cls};
 }
 function extLegend(){
  const el=document.getElementById("extLegend");const on=EXT_LAYERS.filter(c=>extState[c.id]&&map.hasLayer(extState[c.id].lyr));
@@ -650,13 +700,13 @@ function buildTable(){
   document.querySelectorAll(".chip").forEach(c=>c.onclick=()=>{filterK=c.dataset.k==="all"?null:+c.dataset.k;buildTable()});
   const cols=[
     ["RANGKING","Peringkat",1],["ID","ID bidang",1],["JENIS","Jenis aset"],["KELURAHAN","Kelurahan"],["KECAMATAN","Kecamatan"],
-    ["LUAS_M2","Luas (m²)",1],["SKOR_AKHIR","Skor",1],["KELAS","Kelas"]];
+    ["LUAS_M2","Luas (m²)",1],["NJOP_MED","Median NJOP (Rp/m²)",1],["NJOP_SKOR","Skor NJOP",1],["SKOR_AKHIR","Skor",1],["KELAS","Kelas"]];
   let rows=feats.filter(f=>filterK===null||P(f).KELAS===filterK);
   rows.sort((a,b)=>{const x=P(a)[sortKey],y=P(b)[sortKey];return (typeof x==="string"?x.localeCompare(y):x-y)*sortDir});
   const head=cols.map(([k,l,n])=>`<th class="${n?"num":""}" aria-sort="${sortKey===k?(sortDir>0?"ascending":"descending"):"none"}"><button data-k="${k}">${l}${sortKey===k?(sortDir>0?" ▲":" ▼"):""}</button></th>`).join("")+"<th>Rekomendasi</th><th></th>";
   const body=rows.map(f=>{const p=P(f);return `<tr>
     <td class="num">${p.RANGKING}</td><td class="num">${p.ID}</td><td>${esc(p.JENIS)}</td><td>${titleCase(p.KELURAHAN)}</td><td>${titleCase(p.KECAMATAN)}</td>
-    <td class="num">${fmt(p.LUAS_M2,1)}</td><td class="num">${fmt(p.SKOR_AKHIR,2)}</td><td>${pill(p.KELAS)}</td>
+    <td class="num">${fmt(p.LUAS_M2,1)}</td><td class="num">${fmt(p.NJOP_MED)}</td><td class="num">${p.NJOP_SKOR}</td><td class="num">${fmt(p.SKOR_AKHIR,2)}</td><td>${pill(p.KELAS)}</td>
     <td>Prioritas ${CLASSES[p.KELAS].group.toLowerCase()}</td>
     <td><button class="linkbtn" data-id="${p.ID}">Lihat di peta</button></td></tr>`}).join("");
   document.getElementById("table").innerHTML=`<thead><tr>${head}</tr></thead><tbody>${body}</tbody>`;
@@ -681,8 +731,21 @@ function buildAHP(){
     <div class="tablewrap"><table class="data"><thead><tr><th></th>${th}<th class="num">CR</th><th>Keterangan</th></tr></thead><tbody>${rrows}</tbody></table></div>
     <p style="font-size:13px;color:#4A5E73;margin:10px 0 0">Bobot akhir memakai matriks gabungan. Konsistensi diuji pada hasil gabungan.</p>`;
 }
+function buildNJOP(){
+  const X=NJOP_XLSX, byScore=k=>X.rows.filter(r=>r.skor===k).length;
+  const sk=[...new Set(X.rows.map(r=>r.skor))].sort();
+  document.getElementById("njopSummary").innerHTML=`<div class="stats" style="margin:0">
+    <div class="stat"><b>${rupiah(X.min)}</b><span>median terendah per m²</span></div>
+    <div class="stat"><b>${rupiah(X.max)}</b><span>median tertinggi per m²</span></div>
+    <div class="stat"><b>${sk.map(k=>byScore(k)+" bidang skor "+k).join(" · ")}</b><span>sebaran skor NJOP</span></div></div>`;
+  document.getElementById("njopTable").innerHTML=`<thead><tr><th class="num">ID</th><th>Kelurahan</th><th>Kecamatan</th><th class="num">Baris blok–kelas</th><th class="num">Median NJOP (Rp/m²)</th><th class="num">Skor</th><th>Rentang</th></tr></thead><tbody>`+
+    X.rows.map(r=>`<tr><td class="num">${r.id}</td><td>${esc(r.kel)}</td><td>${esc(r.kec)}</td><td class="num">${r.n}</td><td class="num">${fmt(r.med)}</td><td class="num"><b>${r.skor}</b></td><td>${esc(r.rentang)}</td></tr>`).join("")+`</tbody>`;
+  document.getElementById("njopClassTable").innerHTML=`<thead><tr><th class="num">Skor</th><th class="num">Batas bawah (Rp/m²)</th><th>Rentang</th></tr></thead><tbody>`+
+    X.kelas.map(k=>`<tr><td class="num"><b>${k.skor}</b></td><td class="num">${fmt(k.batas)}</td><td>${esc(k.rentang)}</td></tr>`).join("")+`</tbody>`;
+  document.getElementById("njopSrc").textContent="Sumber: "+X.sumber+".";
+}
 function buildMethod(){
-  buildAHP();
+  buildAHP(); buildNJOP();
   const p0=P(feats[0]);
   document.getElementById("weights").innerHTML = CRITERIA.map(c=>{const w=p0["BOBOT_"+c.k]*100;return `
     <div class="wbar"><span>${c.name}</span><div class="track"><div class="fill" style="width:${w/0.4}%"></div></div><b>${fmt(w,1)}%</b></div>`}).join("")
@@ -737,6 +800,11 @@ window.addEventListener("hashchange",route); route();
 #map.popup-open .legend{display:none}
 @media (max-width:480px){.leaflet-popup-content{width:min(300px,calc(100vw - 80px))!important;margin:12px 14px}}
 
+.njop-tag-wrap{background:none;border:0;width:0;height:0;overflow:visible}
+.njop-tag{position:absolute;left:0;bottom:0;transform:translateX(-50%);white-space:nowrap;background:#fff;border:2px solid #2171b5;border-radius:8px;padding:2px 8px;line-height:1.25;text-align:center;box-shadow:0 1px 5px rgba(0,0,0,.4);cursor:pointer;margin-bottom:6px}
+.njop-tag:after{content:"";position:absolute;left:50%;bottom:-8px;margin-left:-6px;border:6px solid transparent;border-top-color:#2171b5}
+.njop-tag b{display:block;font-size:11px;color:#10243B}
+.njop-tag span{display:block;font-size:11px;font-weight:600;color:#08306b}
 .leaflet-tooltip-pane .pintip{text-shadow:0 0 2px rgba(0,0,0,.6)}
 </style>
 </body>
